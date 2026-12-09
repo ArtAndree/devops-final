@@ -54,7 +54,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
-      contents: read
+      contents: write
       packages: write
     steps:
       - uses: actions/checkout@v6
@@ -107,6 +107,21 @@ jobs:
         with:
           name: final-evidence
           path: evidence/
+      - name: Preserve verification screenshots in evidence branch
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          archive_dir="$RUNNER_TEMP/final-evidence-repo"
+          mkdir -p "$archive_dir"
+          cp -a evidence/. "$archive_dir/"
+          cd "$archive_dir"
+          git init -b evidence
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add .
+          git commit -m "Evidence for $GITHUB_SHA"
+          auth_header="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c "http.https://github.com/.extraheader=$auth_header" push --force "https://github.com/$GITHUB_REPOSITORY.git" HEAD:refs/heads/evidence
       - name: Stack logs
         if: failure()
         run: sudo docker compose -f /opt/devops-final/docker-compose.yml logs --tail=100
