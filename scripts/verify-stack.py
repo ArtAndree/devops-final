@@ -1,7 +1,6 @@
 """Verify live services and capture real browser screenshots on the Linux host."""
 import html
 import json
-import os
 import time
 import urllib.request
 import base64
@@ -70,7 +69,7 @@ with sync_playwright() as p:
     page.get_by_role('button', name='Log in', exact=True).click()
     page.wait_for_url(lambda url: '/login' not in url, timeout=30000)
     page.goto('http://localhost:3001/connections/datasources/edit/prometheus')
-    page.get_by_text('http://prometheus:9090', exact=False).first.wait_for(timeout=30000)
+    page.wait_for_function("Array.from(document.querySelectorAll('input')).some(input => input.value === 'http://prometheus:9090')", timeout=30000)
     page.screenshot(path=str(out / 'grafana-prometheus.png'), full_page=True)
     for name in ['ansible-first', 'ansible-second', 'compose-ps']:
         log = (out / (name + '.log')).read_text()
