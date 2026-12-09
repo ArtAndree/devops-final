@@ -1,0 +1,4 @@
+NAME                        IMAGE                                                                     COMMAND                  SERVICE      CREATED         STATUS                   PORTS
+devops-final-app-1          ghcr.io/artandree/devops-final:e25596997d2c19eb531346a9095870e5143b48b6   "docker-entrypoint.s…"   app          9 seconds ago   Up 6 seconds (healthy)   127.0.0.1:3000->3000/tcp
+devops-final-grafana-1      grafana/grafana:12.1.1                                                    "/run.sh"                grafana      6 seconds ago   Up Less than a second    127.0.0.1:3001->3000/tcp
+devops-final-prometheus-1   prom/prometheus:v3.5.0                                                    "/bin/prometheus --c…"   prometheus   6 seconds ago   Up Less than a second    127.0.0.1:9090->9090/tcp

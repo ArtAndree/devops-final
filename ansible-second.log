@@ -1,0 +1,40 @@
+
+PLAY [Deploy DevOps Final on localhost] ****************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [localhost]
+
+TASK [Check Docker availability] ***********************************************
+ok: [localhost]
+
+TASK [Install Docker when absent (Ubuntu/Debian)] ******************************
+skipping: [localhost]
+
+TASK [Check Docker Compose v2 availability] ************************************
+ok: [localhost]
+
+TASK [Install Compose v2 when absent (Ubuntu)] *********************************
+skipping: [localhost]
+
+TASK [Ensure Docker is enabled and running] ************************************
+ok: [localhost]
+
+TASK [Create deployment directory] *********************************************
+ok: [localhost]
+
+TASK [Copy project files for reproducible local builds] ************************
+ok: [localhost] => (item=docker-compose.yml)
+ok: [localhost] => (item=prometheus.yml)
+ok: [localhost] => (item=Dockerfile)
+ok: [localhost] => (item=.dockerignore)
+ok: [localhost] => (item=package.json)
+ok: [localhost] => (item=package-lock.json)
+ok: [localhost] => (item=src)
+ok: [localhost] => (item=grafana)
+
+TASK [Start stack with docker compose up -d] ***********************************
+ok: [localhost]
+
+PLAY RECAP *********************************************************************
+localhost                  : ok=7    changed=0    unreachable=0    failed=0    skipped=2    rescued=0    ignored=0   
+

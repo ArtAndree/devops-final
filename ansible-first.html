@@ -1,0 +1,41 @@
+<meta charset="utf-8"><title>Original captured log</title><style>body{background:#101820;color:#e5f4ed;font:17px monospace;padding:24px}pre{white-space:pre-wrap}</style><h2>Original captured Linux output: ansible-first</h2><pre>
+PLAY [Deploy DevOps Final on localhost] ****************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [localhost]
+
+TASK [Check Docker availability] ***********************************************
+ok: [localhost]
+
+TASK [Install Docker when absent (Ubuntu/Debian)] ******************************
+skipping: [localhost]
+
+TASK [Check Docker Compose v2 availability] ************************************
+ok: [localhost]
+
+TASK [Install Compose v2 when absent (Ubuntu)] *********************************
+skipping: [localhost]
+
+TASK [Ensure Docker is enabled and running] ************************************
+ok: [localhost]
+
+TASK [Create deployment directory] *********************************************
+changed: [localhost]
+
+TASK [Copy project files for reproducible local builds] ************************
+changed: [localhost] =&gt; (item=docker-compose.yml)
+changed: [localhost] =&gt; (item=prometheus.yml)
+changed: [localhost] =&gt; (item=Dockerfile)
+changed: [localhost] =&gt; (item=.dockerignore)
+changed: [localhost] =&gt; (item=package.json)
+changed: [localhost] =&gt; (item=package-lock.json)
+changed: [localhost] =&gt; (item=src)
+changed: [localhost] =&gt; (item=grafana)
+
+TASK [Start stack with docker compose up -d] ***********************************
+ok: [localhost]
+
+PLAY RECAP *********************************************************************
+localhost                  : ok=7    changed=2    unreachable=0    failed=0    skipped=2    rescued=0    ignored=0   
+
+</pre>
