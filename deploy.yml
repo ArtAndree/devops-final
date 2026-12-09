@@ -1,0 +1,69 @@
+---
+- name: Deploy DevOps Final on localhost
+  hosts: localhost
+  connection: local
+  become: true
+  vars:
+    deploy_dir: /opt/devops-final
+  tasks:
+    - name: Check Docker availability
+      ansible.builtin.command: docker --version
+      register: docker_check
+      changed_when: false
+      failed_when: false
+
+    - name: Install Docker when absent (Ubuntu/Debian)
+      ansible.builtin.apt:
+        name: docker.io
+        state: present
+        update_cache: true
+      when: docker_check.rc != 0
+
+    - name: Check Docker Compose v2 availability
+      ansible.builtin.command: docker compose version
+      register: compose_check
+      changed_when: false
+      failed_when: false
+
+    - name: Install Compose v2 when absent (Ubuntu)
+      ansible.builtin.apt:
+        name: docker-compose-v2
+        state: present
+        update_cache: true
+      when: compose_check.rc != 0
+
+    - name: Ensure Docker is enabled and running
+      ansible.builtin.service:
+        name: docker
+        state: started
+        enabled: true
+
+    - name: Create deployment directory
+      ansible.builtin.file:
+        path: '{{ deploy_dir }}'
+        state: directory
+        mode: '0755'
+
+    - name: Copy project files for reproducible local builds
+      ansible.builtin.copy:
+        src: '{{ item }}'
+        dest: '{{ deploy_dir }}/'
+        mode: preserve
+      loop:
+        - docker-compose.yml
+        - prometheus.yml
+        - Dockerfile
+        - .dockerignore
+        - package.json
+        - package-lock.json
+        - src
+        - grafana
+
+    - name: Start stack with docker compose up -d
+      ansible.builtin.command:
+        cmd: docker compose up -d
+        chdir: '{{ deploy_dir }}'
+      register: compose_up
+      # Compose emits lifecycle changes to stderr; a settled stack prints Running.
+      changed_when: >-
+        compose_up.stderr is search('(?m)\b(Creating|Created|Starting|Started|Recreating|Recreated|Building|Built|Pulling|Pulled)\b')
