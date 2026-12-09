@@ -1,0 +1,112 @@
+name: CI/CD
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+permissions:
+  contents: read
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '20'
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+  test:
+    needs: lint
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: final
+          POSTGRES_PASSWORD: final_test
+          POSTGRES_DB: final_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U final -d final_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '20'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+        env:
+          TEST_DATABASE: 'true'
+          PGHOST: localhost
+          PGPORT: '5432'
+          PGUSER: final
+          PGPASSWORD: final_test
+          PGDATABASE: final_test
+  build-and-push:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v6
+      - name: Image name
+        id: image
+        run: echo "name=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ steps.image.outputs.name }}:latest
+            ${{ steps.image.outputs.name }}:${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+      - name: Prepare Linux verification tools
+        run: |
+          python -m pip install ansible-core playwright
+          python -m playwright install --with-deps chromium
+      - name: Start Compose stack with published image
+        env:
+          APP_IMAGE: ${{ steps.image.outputs.name }}:${{ github.sha }}
+        run: |
+          mkdir -p evidence
+          docker compose up -d
+          docker compose ps | tee evidence/compose-initial.log
+          docker compose down
+      - name: First Ansible deployment on localhost
+        run: |
+          set -o pipefail
+          ansible-playbook -i inventory.ini deploy.yml | tee evidence/ansible-first.log
+      - name: Second Ansible deployment must be idempotent
+        run: |
+          set -o pipefail
+          ansible-playbook -i inventory.ini deploy.yml | tee evidence/ansible-second.log
+          grep -Eq 'changed=0[[:space:]]+unreachable=0[[:space:]]+failed=0' evidence/ansible-second.log
+          cd /opt/devops-final
+          docker compose ps | tee "$GITHUB_WORKSPACE/evidence/compose-ps.log"
+      - name: Verify live monitoring and save screenshots
+        run: python scripts/verify-stack.py
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: final-evidence
+          path: evidence/
+      - name: Stack logs
+        if: failure()
+        run: sudo docker compose -f /opt/devops-final/docker-compose.yml logs --tail=100
